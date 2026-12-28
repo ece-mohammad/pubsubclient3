@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Added
+
+* `setPubackCallback()` registers a handler that is called with the Packet Identifier of each PUBACK (QoS 1 publish acknowledgment)
+* `getLastPacketId()` returns the most recently assigned Packet Identifier
+
 ## [3.3.3] - 2026-12-24
 
 ### Fixed
