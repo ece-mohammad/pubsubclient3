@@ -478,9 +478,16 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 return false;
             }
             // MQTT Publish Release (QoS 2 publisher handshake, part 2): See section 3.6 MQTT v3.1.1 protocol specification
-            _buffer[0] = MQTTPUBREL | 2;  // PUBREL fixed header: bit 1 must be set per spec
-            // bytes 1-3 of PUBREL are the same as of PUBREC (remaining length + msgId)
-            tryWrite(_buffer, 4);
+            // Build the PUBREL from the PUBREC's Packet Identifier, which follows the fixed header.
+            // A PUBREC that ends before its identifier gets no PUBREL.
+            if (length >= hdrLen + 3ul) {
+                const uint16_t packetId = (uint16_t)((_buffer[hdrLen + 1] << 8) | _buffer[hdrLen + 2]);
+                _buffer[0] = MQTTPUBREL | 2;  // PUBREL fixed header: bit 1 must be set per spec
+                _buffer[1] = 2;
+                _buffer[2] = (uint8_t)(packetId >> 8);
+                _buffer[3] = (uint8_t)(packetId & 0xFF);
+                tryWrite(_buffer, 4);
+            }
             break;
         case MQTTPUBREL:
             // MQTT Publish Release (QoS 2 subscriber handshake, part 2): broker releases the message to us.

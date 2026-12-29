@@ -26,6 +26,7 @@ test: all
 	@bin/publish_spec
 	@bin/puback_spec
 	@bin/puback_publish_in_handler_spec
+	@bin/pubcomp_spec
 	@bin/receive_spec
 	@bin/subscribe_spec
 	@bin/keepalive_spec
