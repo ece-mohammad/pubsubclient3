@@ -146,13 +146,13 @@
 #if defined(__has_include) && __has_include(<functional>) && !defined(NOFUNCTIONAL)
 #include <functional>
 typedef std::function<void(char* topic, uint8_t* payload, size_t plength)> MQTT_CALLBACK_TYPE;
-typedef std::function<void(uint16_t packetId)> MQTT_PUBACK_CALLBACK_TYPE;
+typedef std::function<void(uint16_t packetId)> MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE;
 #else
 typedef void (*MQTT_CALLBACK_TYPE)(char* topic, uint8_t* payload, size_t plength);
-typedef void (*MQTT_PUBACK_CALLBACK_TYPE)(uint16_t packetId);
+typedef void (*MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE)(uint16_t packetId);
 #endif
 #define MQTT_CALLBACK_SIGNATURE MQTT_CALLBACK_TYPE callback
-#define MQTT_PUBACK_CALLBACK_SIGNATURE MQTT_PUBACK_CALLBACK_TYPE pubackCallback
+#define MQTT_PUBLISH_CONFIRMED_CALLBACK_SIGNATURE MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE publishConfirmedCallback
 
 /// \cond
 #ifdef DEBUG_ESP_PORT
@@ -196,7 +196,7 @@ class PubSubClient : public Print {
     unsigned long _lastInActivity{};
     bool _pingOutstanding{};
     MQTT_CALLBACK_TYPE _callback{};
-    MQTT_PUBACK_CALLBACK_TYPE _pubackCallback{};
+    MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE _publishConfirmedCallback{};
     IPAddress _ip{};
     char* _domain{};
     uint16_t _port{};
@@ -400,11 +400,11 @@ class PubSubClient : public Print {
      * @note QoS 1 only. The library keeps no copy of the message and does no retransmission.
      *       The Packet Identifier sequence is reset on each connect, so identifiers repeat across connections,
      *       and a publish that is still unconfirmed when the connection drops stays unconfirmed.
-     * @param pubackCallback The handler, or nullptr.
+     * @param publishConfirmedCallback The handler, or nullptr.
      * @return The client instance, so calls can be chained.
      */
-    PubSubClient& setPubackCallback(MQTT_PUBACK_CALLBACK_SIGNATURE) {
-        _pubackCallback = pubackCallback;
+    PubSubClient& setPublishConfirmedCallback(MQTT_PUBLISH_CONFIRMED_CALLBACK_SIGNATURE) {
+        _publishConfirmedCallback = publishConfirmedCallback;
         return *this;
     }
 

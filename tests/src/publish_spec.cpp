@@ -684,8 +684,8 @@ int test_puback_handler_removed() {
     shimClient.respond(connack, sizeof(connack));
 
     PubSubClient client(server, 1883, callback, shimClient);
-    client.setPubackCallback(pubackHandler);
-    client.setPubackCallback(nullptr);
+    client.setPublishConfirmedCallback(pubackHandler);
+    client.setPublishConfirmedCallback(nullptr);
     bool rc = client.connect("client_test1");
     IS_TRUE(rc);
 
@@ -712,7 +712,7 @@ int test_puback_short() {
     shimClient.respond(connack, sizeof(connack));
 
     PubSubClient client(server, 1883, callback, shimClient);
-    client.setPubackCallback(pubackHandler);
+    client.setPublishConfirmedCallback(pubackHandler);
     bool rc = client.connect("client_test1");
     IS_TRUE(rc);
 
@@ -739,7 +739,7 @@ int test_puback_long_length_field() {
     shimClient.respond(connack, sizeof(connack));
 
     PubSubClient client(server, 1883, callback, shimClient);
-    client.setPubackCallback(pubackHandler);
+    client.setPublishConfirmedCallback(pubackHandler);
     bool rc = client.connect("client_test1");
     IS_TRUE(rc);
 

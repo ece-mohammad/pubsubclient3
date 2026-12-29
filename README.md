@@ -36,7 +36,7 @@ Full API documentation is available here: https://hmueller01.github.io/pubsubcli
   Note: Without retransmission support, the publish QoS is only meaningful when the broker sends your
   message to a subscriber, supposing that the subscriber subscribes with a QoS greater then or equal to
   the publish QoS. Consider that MQTT runs over TCP, so retransmission isn't really required in most cases, especially when publishing to the broker.
-- `PubSubClient::setPubackCallback(handler)` registers a handler that `loop()` calls with the Packet Identifier
+- `PubSubClient::setPublishConfirmedCallback(handler)` registers a handler that `loop()` calls with the Packet Identifier
   of each PUBACK, and `PubSubClient::getLastPacketId()` returns the most recently assigned Packet Identifier.
   Use them to learn which QoS 1 publish the broker confirmed. This covers QoS 1 only. The Packet Identifier
   sequence is reset on each connect, so identifiers repeat across connections, and a publish that is still

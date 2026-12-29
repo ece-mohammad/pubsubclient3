@@ -34,7 +34,7 @@ int test_publish_in_handler() {
 
     PubSubClient client(server, 1883, callback, shimClient);
     handlerClient = &client;
-    client.setPubackCallback(pubackHandler);
+    client.setPublishConfirmedCallback(pubackHandler);
     bool rc = client.connect("client_test1");
     IS_TRUE(rc);
 

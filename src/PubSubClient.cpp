@@ -465,9 +465,9 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 return false;
             }
             // Pass the Packet Identifier to the application. Resending is not supported.
-            if (_pubackCallback && length >= hdrLen + 3ul) {
+            if (_publishConfirmedCallback && length >= hdrLen + 3ul) {
                 const uint16_t packetId = (uint16_t)((_buffer[hdrLen + 1] << 8) | _buffer[hdrLen + 2]);
-                _pubackCallback(packetId);
+                _publishConfirmedCallback(packetId);
             }
             break;
         case MQTTPUBREC:
