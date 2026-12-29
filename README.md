@@ -26,6 +26,53 @@ within the Arduino application.
 
 Full API documentation is available here: https://hmueller01.github.io/pubsubclient3/api
 
+## Publish confirmation (QoS 1 and QoS 2)
+
+`publish()` returns true once the whole PUBLISH packet is written to the network client. It does not mean the broker
+received it. To learn that, register a handler with `setPublishConfirmedCallback()`. `loop()` calls it with the
+Packet Identifier of each confirmed publish. Read the identifier of your own publish with `getLastPacketId()` right
+after `publish()` (or after `endPublish()`).
+
+QoS 1 (at least once):
+
+```text
+Application              PubSubClient                  Broker
+  publish(qos 1)  ---->  PUBLISH id=N  -------------->
+  getLastPacketId() == N
+                         <-------------- PUBACK id=N
+  handler(N)  <--------  (inside loop())
+```
+
+QoS 2 (exactly once):
+
+```text
+Application              PubSubClient                  Broker
+  publish(qos 2)  ---->  PUBLISH id=N  -------------->
+                         <-------------- PUBREC id=N     broker stored the message
+                         PUBREL id=N   -------------->   sent by the client, no handler call
+                         <-------------- PUBCOMP id=N    handshake complete
+  handler(N)  <--------  (inside loop())
+```
+
+```cpp
+void publishConfirmed(uint16_t packetId) {
+    // the broker confirmed the publish with this Packet Identifier
+}
+
+client.setPublishConfirmedCallback(publishConfirmed);
+client.publish("topic", "payload", MQTT_QOS2, false);
+uint16_t id = client.getLastPacketId();  // remember it, match it in publishConfirmed()
+```
+
+- One handler covers both QoS levels. It is never called on PUBREC.
+- Every identifier is passed on, including 0 and identifiers you never sent. Matching is up to the application.
+- `publish()` may be called from inside the handler, for example to send the next queued message.
+- Packet Identifiers restart on each connect, so they repeat across connections.
+- A publish that is unconfirmed when the connection drops stays unconfirmed, including a QoS 2 publish between PUBREC
+  and PUBCOMP. The library keeps no copy of the message, does no retransmission and does not send PUBREL again after
+  a reconnect. The application decides whether to publish again.
+- The handler stays registered across disconnect and reconnect. Pass `nullptr` to remove it.
+
 ## Limitations
 
 - The client is based on the [MQTT Version 3.1.1 specification](https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html) with some limitations.
@@ -36,11 +83,10 @@ Full API documentation is available here: https://hmueller01.github.io/pubsubcli
   Note: Without retransmission support, the publish QoS is only meaningful when the broker sends your
   message to a subscriber, supposing that the subscriber subscribes with a QoS greater then or equal to
   the publish QoS. Consider that MQTT runs over TCP, so retransmission isn't really required in most cases, especially when publishing to the broker.
-- `PubSubClient::setPubackCallback(handler)` registers a handler that `loop()` calls with the Packet Identifier
-  of each PUBACK, and `PubSubClient::getLastPacketId()` returns the most recently assigned Packet Identifier.
-  Use them to learn which QoS 1 publish the broker confirmed. This covers QoS 1 only. The Packet Identifier
-  sequence is reset on each connect, so identifiers repeat across connections, and a publish that is still
-  unconfirmed at disconnect stays unconfirmed. The handler stays registered across reconnect.
+- To learn which QoS 1 or QoS 2 publish the broker confirmed, see
+  [Publish confirmation](#publish-confirmation-qos-1-and-qos-2).
+- Receiving QoS 2 messages is not exactly once: the message callback runs as soon as the PUBLISH arrives, so a
+  PUBLISH the broker sends twice reaches the application twice.
 - It can subscribe at QoS 0 or QoS 1.
 - The maximum message size, including header, is __256 bytes__ by default. This
   is configurable via `MQTT_MAX_PACKET_SIZE` define (see [PubSubClient.h](https://github.com/search?q=repo%3Ahmueller01/pubsubclient3%20path%3Asrc/PubSubClient.h%20MQTT_MAX_PACKET_SIZE&type=code)) or can be changed

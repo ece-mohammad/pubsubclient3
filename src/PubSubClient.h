@@ -145,12 +145,14 @@
  */
 #if defined(__has_include) && __has_include(<functional>) && !defined(NOFUNCTIONAL)
 #include <functional>
-#define MQTT_CALLBACK_SIGNATURE std::function<void(char* topic, uint8_t* payload, size_t plength)> callback
-#define MQTT_PUBACK_CALLBACK_SIGNATURE std::function<void(uint16_t packetId)> pubackCallback
+typedef std::function<void(char* topic, uint8_t* payload, size_t plength)> MQTT_CALLBACK_TYPE;
+typedef std::function<void(uint16_t packetId)> MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE;
 #else
-#define MQTT_CALLBACK_SIGNATURE void (*callback)(char* topic, uint8_t* payload, size_t plength)
-#define MQTT_PUBACK_CALLBACK_SIGNATURE void (*pubackCallback)(uint16_t packetId)
+typedef void (*MQTT_CALLBACK_TYPE)(char* topic, uint8_t* payload, size_t plength);
+typedef void (*MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE)(uint16_t packetId);
 #endif
+#define MQTT_CALLBACK_SIGNATURE MQTT_CALLBACK_TYPE callback
+#define MQTT_PUBLISH_CONFIRMED_CALLBACK_SIGNATURE MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE publishConfirmedCallback
 
 /// \cond
 #ifdef DEBUG_ESP_PORT
@@ -193,8 +195,8 @@ class PubSubClient : public Print {
     unsigned long _lastOutActivity{};
     unsigned long _lastInActivity{};
     bool _pingOutstanding{};
-    MQTT_CALLBACK_SIGNATURE{};
-    MQTT_PUBACK_CALLBACK_SIGNATURE{};
+    MQTT_CALLBACK_TYPE _callback{};
+    MQTT_PUBLISH_CONFIRMED_CALLBACK_TYPE _publishConfirmedCallback{};
     IPAddress _ip{};
     char* _domain{};
     uint16_t _port{};
@@ -389,20 +391,22 @@ class PubSubClient : public Print {
     PubSubClient& setCallback(MQTT_CALLBACK_SIGNATURE);
 
     /**
-     * @brief Sets the handler that is called for each PUBACK (QoS 1 publish acknowledgment).
-     * The handler runs inside loop() and receives the Packet Identifier from the PUBACK.
-     * Every PUBACK is passed on, including unknown identifiers and identifier 0; matching is up to the application.
+     * @brief Sets the handler that is called for each confirmed publish: on PUBACK (QoS 1) and on PUBCOMP (QoS 2).
+     * The handler runs inside loop() and receives the Packet Identifier from the PUBACK or PUBCOMP.
+     * It is never called on PUBREC, which the client answers with a PUBREL on its own.
+     * Every PUBACK and PUBCOMP is passed on, including unknown identifiers and identifier 0; matching is up to the application.
      * publish() may be called from inside the handler.
      * Pass nullptr (or an empty std::function) to remove the handler.
      * The handler stays registered across disconnect and reconnect.
-     * @note QoS 1 only. The library keeps no copy of the message and does no retransmission.
+     * @note The library keeps no copy of the message, does no retransmission and does not resend PUBREL after a reconnect.
      *       The Packet Identifier sequence is reset on each connect, so identifiers repeat across connections,
-     *       and a publish that is still unconfirmed when the connection drops stays unconfirmed.
-     * @param pubackCallback The handler, or nullptr.
+     *       and a publish that is still unconfirmed when the connection drops stays unconfirmed,
+     *       including a QoS 2 publish between PUBREC and PUBCOMP.
+     * @param publishConfirmedCallback The handler, or nullptr.
      * @return The client instance, so calls can be chained.
      */
-    PubSubClient& setPubackCallback(MQTT_PUBACK_CALLBACK_SIGNATURE) {
-        this->pubackCallback = pubackCallback;
+    PubSubClient& setPublishConfirmedCallback(MQTT_PUBLISH_CONFIRMED_CALLBACK_SIGNATURE) {
+        _publishConfirmedCallback = publishConfirmedCallback;
         return *this;
     }
 
