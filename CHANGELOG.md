@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * `setPublishConfirmedCallback()` registers a handler that is called with the Packet Identifier of each PUBACK (QoS 1) and each PUBCOMP (QoS 2), so the application learns which publish the broker confirmed. It replaces the unreleased `setPubackCallback()`, which covered PUBACK only
 * `getLastPacketId()` returns the most recently assigned Packet Identifier
 
+### Changed
+
+* README: new section "Publish confirmation (QoS 1 and QoS 2)" with the QoS 1 and QoS 2 publish flows and a usage example
+
 ### Fixed
 
 * The PUBREL sent in answer to a PUBREC is now always 4 bytes with the PUBREC's Packet Identifier. It used to copy the PUBREC's first bytes, so a PUBREC with a remaining length other than 2, or a longer length field, produced a malformed PUBREL
