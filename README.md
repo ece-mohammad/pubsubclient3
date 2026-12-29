@@ -37,10 +37,14 @@ Full API documentation is available here: https://hmueller01.github.io/pubsubcli
   message to a subscriber, supposing that the subscriber subscribes with a QoS greater then or equal to
   the publish QoS. Consider that MQTT runs over TCP, so retransmission isn't really required in most cases, especially when publishing to the broker.
 - `PubSubClient::setPublishConfirmedCallback(handler)` registers a handler that `loop()` calls with the Packet Identifier
-  of each PUBACK, and `PubSubClient::getLastPacketId()` returns the most recently assigned Packet Identifier.
-  Use them to learn which QoS 1 publish the broker confirmed. This covers QoS 1 only. The Packet Identifier
-  sequence is reset on each connect, so identifiers repeat across connections, and a publish that is still
-  unconfirmed at disconnect stays unconfirmed. The handler stays registered across reconnect.
+  of each PUBACK (QoS 1) and each PUBCOMP (QoS 2), and `PubSubClient::getLastPacketId()` returns the most recently
+  assigned Packet Identifier. Use them to learn which QoS 1 or QoS 2 publish the broker confirmed. The handler is never
+  called on PUBREC: the client answers it with a PUBREL on its own. The Packet Identifier sequence is reset on each
+  connect, so identifiers repeat across connections, and a publish that is still unconfirmed at disconnect stays
+  unconfirmed, including a QoS 2 publish between PUBREC and PUBCOMP. The PUBREL is not sent again after a reconnect.
+  The handler stays registered across reconnect.
+  Receiving QoS 2 messages is unchanged: the message callback runs as soon as the PUBLISH arrives, so a PUBLISH the
+  broker sends twice reaches the application twice.
 - It can subscribe at QoS 0 or QoS 1.
 - The maximum message size, including header, is __256 bytes__ by default. This
   is configurable via `MQTT_MAX_PACKET_SIZE` define (see [PubSubClient.h](https://github.com/search?q=repo%3Ahmueller01/pubsubclient3%20path%3Asrc/PubSubClient.h%20MQTT_MAX_PACKET_SIZE&type=code)) or can be changed

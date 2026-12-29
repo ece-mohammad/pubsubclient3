@@ -508,7 +508,11 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 ERROR_PSC_PRINTF_P("handlePacket(): Received PUBCOMP packet with length %zu, expected at least 4 bytes\n", length);
                 return false;
             }
-            // No futher action here, as resending is not supported.
+            // The QoS 2 Publish is confirmed: pass the Packet Identifier to the application. Resending is not supported.
+            if (_publishConfirmedCallback && length >= hdrLen + 3ul) {
+                const uint16_t packetId = (uint16_t)((_buffer[hdrLen + 1] << 8) | _buffer[hdrLen + 2]);
+                _publishConfirmedCallback(packetId);
+            }
             break;
         case MQTTPINGREQ:
             // MQTT Ping Request: See section 3.12 MQTT v3.1.1 protocol specification

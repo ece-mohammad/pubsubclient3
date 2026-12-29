@@ -391,15 +391,17 @@ class PubSubClient : public Print {
     PubSubClient& setCallback(MQTT_CALLBACK_SIGNATURE);
 
     /**
-     * @brief Sets the handler that is called for each PUBACK (QoS 1 publish acknowledgment).
-     * The handler runs inside loop() and receives the Packet Identifier from the PUBACK.
-     * Every PUBACK is passed on, including unknown identifiers and identifier 0; matching is up to the application.
+     * @brief Sets the handler that is called for each confirmed publish: on PUBACK (QoS 1) and on PUBCOMP (QoS 2).
+     * The handler runs inside loop() and receives the Packet Identifier from the PUBACK or PUBCOMP.
+     * It is never called on PUBREC, which the client answers with a PUBREL on its own.
+     * Every PUBACK and PUBCOMP is passed on, including unknown identifiers and identifier 0; matching is up to the application.
      * publish() may be called from inside the handler.
      * Pass nullptr (or an empty std::function) to remove the handler.
      * The handler stays registered across disconnect and reconnect.
-     * @note QoS 1 only. The library keeps no copy of the message and does no retransmission.
+     * @note The library keeps no copy of the message, does no retransmission and does not resend PUBREL after a reconnect.
      *       The Packet Identifier sequence is reset on each connect, so identifiers repeat across connections,
-     *       and a publish that is still unconfirmed when the connection drops stays unconfirmed.
+     *       and a publish that is still unconfirmed when the connection drops stays unconfirmed,
+     *       including a QoS 2 publish between PUBREC and PUBCOMP.
      * @param publishConfirmedCallback The handler, or nullptr.
      * @return The client instance, so calls can be chained.
      */
