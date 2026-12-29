@@ -402,7 +402,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
     }
     switch (type) {
         case MQTTPUBLISH:
-            if (callback) {
+            if (_callback) {
                 // MQTT Publish packet: See section 3.3 MQTT v3.1.1 protocol specification:
                 // - Header: 1 byte
                 // - Remaining header length: hdrLen bytes, multibyte field (1 .. MQTT_MAX_HEADER_SIZE - 1)
@@ -437,7 +437,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 
                 if (MQTT_HDR_GET_QOS(_buffer[0]) == MQTT_QOS0) {
                     // No msgId for QOS == 0
-                    callback(topic, payload, payloadLen);
+                    _callback(topic, payload, payloadLen);
                 } else {
                     // For QOS 1 and 2 we have a msgId (packet identifier) after the topic at the current payloadOffset
                     if (payloadLen < 2) {  // payload must be >= 2, as we have the msgId before the actual payload
@@ -446,7 +446,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                     }
                     const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
                     const uint16_t msgId = (_buffer[payloadOffset] << 8) + _buffer[payloadOffset + 1];
-                    callback(topic, payload + 2, payloadLen - 2);  // remove the msgId from the callback payload
+                    _callback(topic, payload + 2, payloadLen - 2);  // remove the msgId from the callback payload
 
                     // QoS 1: respond with PUBACK
                     // QoS 2: respond with PUBREC (first step of the QoS 2 subscriber handshake)
@@ -465,9 +465,9 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 return false;
             }
             // Pass the Packet Identifier to the application. Resending is not supported.
-            if (pubackCallback && length >= hdrLen + 3ul) {
+            if (_pubackCallback && length >= hdrLen + 3ul) {
                 const uint16_t packetId = (uint16_t)((_buffer[hdrLen + 1] << 8) | _buffer[hdrLen + 2]);
-                pubackCallback(packetId);
+                _pubackCallback(packetId);
             }
             break;
         case MQTTPUBREC:
@@ -990,7 +990,7 @@ PubSubClient& PubSubClient::setServer(const char* domain, uint16_t port) {
 }
 
 PubSubClient& PubSubClient::setCallback(MQTT_CALLBACK_SIGNATURE) {
-    this->callback = callback;
+    _callback = callback;
     return *this;
 }
 

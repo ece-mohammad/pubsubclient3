@@ -145,12 +145,14 @@
  */
 #if defined(__has_include) && __has_include(<functional>) && !defined(NOFUNCTIONAL)
 #include <functional>
-#define MQTT_CALLBACK_SIGNATURE std::function<void(char* topic, uint8_t* payload, size_t plength)> callback
-#define MQTT_PUBACK_CALLBACK_SIGNATURE std::function<void(uint16_t packetId)> pubackCallback
+typedef std::function<void(char* topic, uint8_t* payload, size_t plength)> MQTT_CALLBACK_TYPE;
+typedef std::function<void(uint16_t packetId)> MQTT_PUBACK_CALLBACK_TYPE;
 #else
-#define MQTT_CALLBACK_SIGNATURE void (*callback)(char* topic, uint8_t* payload, size_t plength)
-#define MQTT_PUBACK_CALLBACK_SIGNATURE void (*pubackCallback)(uint16_t packetId)
+typedef void (*MQTT_CALLBACK_TYPE)(char* topic, uint8_t* payload, size_t plength);
+typedef void (*MQTT_PUBACK_CALLBACK_TYPE)(uint16_t packetId);
 #endif
+#define MQTT_CALLBACK_SIGNATURE MQTT_CALLBACK_TYPE callback
+#define MQTT_PUBACK_CALLBACK_SIGNATURE MQTT_PUBACK_CALLBACK_TYPE pubackCallback
 
 /// \cond
 #ifdef DEBUG_ESP_PORT
@@ -193,8 +195,8 @@ class PubSubClient : public Print {
     unsigned long _lastOutActivity{};
     unsigned long _lastInActivity{};
     bool _pingOutstanding{};
-    MQTT_CALLBACK_SIGNATURE{};
-    MQTT_PUBACK_CALLBACK_SIGNATURE{};
+    MQTT_CALLBACK_TYPE _callback{};
+    MQTT_PUBACK_CALLBACK_TYPE _pubackCallback{};
     IPAddress _ip{};
     char* _domain{};
     uint16_t _port{};
@@ -402,7 +404,7 @@ class PubSubClient : public Print {
      * @return The client instance, so calls can be chained.
      */
     PubSubClient& setPubackCallback(MQTT_PUBACK_CALLBACK_SIGNATURE) {
-        this->pubackCallback = pubackCallback;
+        _pubackCallback = pubackCallback;
         return *this;
     }
 
