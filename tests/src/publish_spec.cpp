@@ -31,6 +31,17 @@ int test_publish_partial_write();
 int test_publish_stream_missing_bytes();
 int test_publish_stream_extra_bytes();
 int test_publish_stream_interrupted_by_reconnect();
+void pubackHandler(uint16_t packetId);
+int test_puback_no_handler();
+int test_puback_handler_removed();
+int test_puback_short();
+int test_puback_long_length_field();
+
+int pubackCount = 0;
+
+void pubackHandler(_UNUSED_ uint16_t packetId) {
+    pubackCount++;
+}
 
 void callback(_UNUSED_ char* topic, _UNUSED_ uint8_t* payload, _UNUSED_ size_t plength) {
     // handle message arrived
@@ -639,6 +650,112 @@ int test_publish_stream_interrupted_by_reconnect() {
     END_IT
 }
 
+int test_puback_no_handler() {
+    IT("accepts a PUBACK with no handler set");
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, sizeof(connack));
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    byte puback[] = {0x40, 0x02, 0x00, 0x02};
+    shimClient.respond(puback, sizeof(puback));
+
+    rc = client.loop();
+    IS_TRUE(rc);
+    IS_TRUE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
+int test_puback_handler_removed() {
+    IT("does not call a handler removed with nullptr");
+    pubackCount = 0;
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, sizeof(connack));
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    client.setPubackCallback(pubackHandler);
+    client.setPubackCallback(nullptr);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    byte puback[] = {0x40, 0x02, 0x00, 0x02};
+    shimClient.respond(puback, sizeof(puback));
+
+    rc = client.loop();
+    IS_TRUE(rc);
+    IS_TRUE(pubackCount == 0);
+    IS_TRUE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
+int test_puback_short() {
+    IT("disconnects on a short PUBACK without calling the handler");
+    pubackCount = 0;
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, sizeof(connack));
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    client.setPubackCallback(pubackHandler);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    byte puback[] = {0x40, 0x01, 0x00};
+    shimClient.respond(puback, sizeof(puback));
+
+    rc = client.loop();
+    IS_FALSE(rc);
+    IS_TRUE(pubackCount == 0);
+    IS_FALSE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
+int test_puback_long_length_field() {
+    IT("accepts a PUBACK with a long length field without calling the handler");
+    pubackCount = 0;
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, sizeof(connack));
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    client.setPubackCallback(pubackHandler);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    byte puback[] = {0x40, 0x81, 0x00, 0x00};
+    shimClient.respond(puback, sizeof(puback));
+
+    rc = client.loop();
+    IS_TRUE(rc);
+    IS_TRUE(pubackCount == 0);
+    IS_TRUE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
 int main() {
     SUITE("Publish");
     test_publish();
@@ -664,6 +781,10 @@ int main() {
     test_publish_stream_missing_bytes();
     test_publish_stream_extra_bytes();
     test_publish_stream_interrupted_by_reconnect();
+    test_puback_no_handler();
+    test_puback_handler_removed();
+    test_puback_short();
+    test_puback_long_length_field();
 
     FINISH
 }

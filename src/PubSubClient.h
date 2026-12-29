@@ -146,8 +146,10 @@
 #if defined(__has_include) && __has_include(<functional>) && !defined(NOFUNCTIONAL)
 #include <functional>
 #define MQTT_CALLBACK_SIGNATURE std::function<void(char* topic, uint8_t* payload, size_t plength)> callback
+#define MQTT_PUBACK_CALLBACK_SIGNATURE std::function<void(uint16_t packetId)> pubackCallback
 #else
 #define MQTT_CALLBACK_SIGNATURE void (*callback)(char* topic, uint8_t* payload, size_t plength)
+#define MQTT_PUBACK_CALLBACK_SIGNATURE void (*pubackCallback)(uint16_t packetId)
 #endif
 
 /// \cond
@@ -192,6 +194,7 @@ class PubSubClient : public Print {
     unsigned long _lastInActivity{};
     bool _pingOutstanding{};
     MQTT_CALLBACK_SIGNATURE{};
+    MQTT_PUBACK_CALLBACK_SIGNATURE{};
     IPAddress _ip{};
     char* _domain{};
     uint16_t _port{};
@@ -384,6 +387,36 @@ class PubSubClient : public Print {
      * @return The client instance, allowing the function to be chained.
      */
     PubSubClient& setCallback(MQTT_CALLBACK_SIGNATURE);
+
+    /**
+     * @brief Sets the handler that is called for each PUBACK (QoS 1 publish acknowledgment).
+     * The handler runs inside loop() and receives the Packet Identifier from the PUBACK.
+     * Every PUBACK is passed on, including unknown identifiers and identifier 0; matching is up to the application.
+     * publish() may be called from inside the handler.
+     * Pass nullptr (or an empty std::function) to remove the handler.
+     * The handler stays registered across disconnect and reconnect.
+     * @note QoS 1 only. The library keeps no copy of the message and does no retransmission.
+     *       The Packet Identifier sequence is reset on each connect, so identifiers repeat across connections,
+     *       and a publish that is still unconfirmed when the connection drops stays unconfirmed.
+     * @param pubackCallback The handler, or nullptr.
+     * @return The client instance, so calls can be chained.
+     */
+    PubSubClient& setPubackCallback(MQTT_PUBACK_CALLBACK_SIGNATURE) {
+        this->pubackCallback = pubackCallback;
+        return *this;
+    }
+
+    /**
+     * @brief Returns the most recently assigned Packet Identifier.
+     * Valid only right after a successful QoS 1 or QoS 2 publish (including beginPublish()/endPublish()),
+     * subscribe or unsubscribe. These all share one sequence.
+     * After a QoS 0 publish the previous value is returned unchanged.
+     * Before the first such packet on a connection, the value was never sent.
+     * @return The Packet Identifier (non-zero once a packet carried one).
+     */
+    uint16_t getLastPacketId() const {
+        return _nextMsgId;
+    }
 
     /**
      * @brief Sets the network client instance to use.

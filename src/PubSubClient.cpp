@@ -464,7 +464,11 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 ERROR_PSC_PRINTF_P("handlePacket(): Received PUBACK packet with length %zu, expected at least 4 bytes\n", length);
                 return false;
             }
-            // No futher action here, as resending is not supported.
+            // Pass the Packet Identifier to the application. Resending is not supported.
+            if (pubackCallback && length >= hdrLen + 3ul) {
+                const uint16_t packetId = (uint16_t)((_buffer[hdrLen + 1] << 8) | _buffer[hdrLen + 2]);
+                pubackCallback(packetId);
+            }
             break;
         case MQTTPUBREC:
             // MQTT Publish Received (QoS 2 publisher handshake, part 1): broker acknowledges our QoS 2 PUBLISH.
